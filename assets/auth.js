@@ -229,7 +229,7 @@
         note.hidden = false;
         note.scrollIntoView({ block: "nearest", behavior: "smooth" });
       } else {
-        showNotice("Unlimited checkout is coming soon. No charge today.");
+        showNotice("Unlimited checkout isn’t available right now. You haven’t been charged. Please try again soon.");
       }
       return;
     }

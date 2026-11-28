@@ -5,5 +5,5 @@ window.BTC_SUPABASE = {
   termsVersion: "2026-11-28.2",
   siteUrl: "https://beforetheycrash.com",
   /* Stripe Unlimited checkout. Keep false until live-mode Stripe is configured; true = Go Unlimited buttons open Stripe Checkout. */
-  unlimitedCheckout: false
+  unlimitedCheckout: true
 };
