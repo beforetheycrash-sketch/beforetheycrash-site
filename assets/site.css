@@ -378,3 +378,9 @@ body:has(.dock){padding-bottom:calc(5.6rem + env(safe-area-inset-bottom))}
 /* Make the hidden attribute always win over component display rules */
 [hidden]{display:none !important}
 @media (max-width:520px){.auth-chip .hi{display:none}}
+
+/* ---- New PDF teaser under See-all ---- */
+.see-all-wrap{display:flex;flex-direction:column;align-items:center;gap:.55rem;width:100%}
+.see-new{display:inline-flex;align-items:center;gap:.45rem;font-size:.9rem;color:var(--muted);text-decoration:none}
+.see-new:hover{color:inherit;text-decoration:underline}
+.see-new .new{font-size:.62rem;font-weight:700;letter-spacing:.14em;background:#fff;color:#0b1120;padding:.15rem .45rem;border-radius:999px}
