@@ -52,4 +52,117 @@
     sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.closest('.close'))close()});
     d.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet.classList.contains('on'))close()});
   }
+
+  /* ---- volume unlock progress (free/index.html) ---- */
+  (function(){
+    var root=d.getElementById('vol-progress');
+    if(!root) return;
+    var LS='btc.downloadedSlugs';
+    function read(){
+      try{var a=JSON.parse(localStorage.getItem(LS)||'[]');return Array.isArray(a)?a.filter(function(s){return typeof s==='string'&&s;}):[]}
+      catch(e){return []}
+    }
+    function write(list){
+      var seen={},out=[];
+      list.forEach(function(s){if(s&&!seen[s]){seen[s]=1;out.push(s)}});
+      try{localStorage.setItem(LS,JSON.stringify(out))}catch(e){}
+      return out;
+    }
+    function catalog(){
+      try{return JSON.parse(root.getAttribute('data-vol-progress')||'[]')}catch(e){return []}
+    }
+    function render(){
+      var vols=catalog();
+      if(!vols.length) return;
+      var have={};
+      read().forEach(function(s){have[s]=1});
+      var unlocked=[], next=null;
+      vols.forEach(function(v){
+        var ok=v.slugs.some(function(s){return have[s]});
+        if(ok) unlocked.push(v.v);
+        else if(!next) next=v;
+      });
+      var n=vols.length, u=unlocked.length;
+      var bar=root.querySelector('.vol-progress-bar');
+      var fill=root.querySelector('[data-vol-fill]');
+      var text=root.querySelector('[data-vol-text]');
+      if(fill) fill.style.width=(n?(u/n)*100:0)+'%';
+      if(bar){
+        bar.setAttribute('aria-valuenow', String(u));
+        bar.setAttribute('aria-valuemax', String(n));
+      }
+      if(text){
+        text.textContent='';
+        if(u===0){
+          text.appendChild(d.createTextNode('Start unlocking volumes: '));
+          var a0=d.createElement('a');
+          var first=next||vols[0];
+          a0.href='#card-'+first.next;
+          a0.setAttribute('data-tr','');
+          a0.textContent='download your first free card';
+          text.appendChild(a0);
+        } else if(u>=n){
+          text.textContent='You’ve unlocked all '+n+' volumes with free cards — nice work.';
+        } else {
+          text.appendChild(d.createTextNode('You’ve unlocked '+u+' of '+n+' volumes · '));
+          var a1=d.createElement('a');
+          a1.href='#card-'+next.next;
+          a1.setAttribute('data-tr','');
+          a1.textContent='grab a card from Vol '+next.v+' next →';
+          text.appendChild(a1);
+        }
+      }
+      root.hidden=false;
+    }
+    window.BTCProgress={
+      render:render,
+      record:function(slugOrList){
+        var extra=Array.isArray(slugOrList)?slugOrList:[slugOrList];
+        write(read().concat(extra));
+        render();
+      },
+      setSlugs:function(list){
+        write(Array.isArray(list)?list:[]);
+        render();
+      }
+    };
+    render();
+    d.addEventListener('btc:pdf-downloaded',function(e){
+      var s=e&&e.detail&&e.detail.slug;
+      if(s) window.BTCProgress.record(s);
+    });
+  })();
+
+  /* ---- social-proof rotation (only if multiple real quotes are present) ---- */
+  (function(){
+    var box=d.querySelector('[data-proof-rotate]');
+    if(!box||reduce) return;
+    var lines=[].slice.call(box.querySelectorAll('[data-proof-line]'));
+    if(lines.length<2) return;
+    var i=0;
+    setInterval(function(){
+      lines[i].hidden=true;
+      i=(i+1)%lines.length;
+      lines[i].hidden=false;
+    },7000);
+  })();
+
+
+  /* ---- first-visit sample card (free/index.html) ---- */
+  (function(){
+    var el=d.querySelector('[data-sample-card]');
+    if(!el) return;
+    var KEY='btc.sampleSeen';
+    var flag;
+    try{flag=localStorage.getItem(KEY)}catch(e){return}
+    if(flag) return;
+    el.hidden=false;
+    try{localStorage.setItem(KEY,'1')}catch(e){}
+    var btn=el.querySelector('[data-sample-dismiss]');
+    if(btn) btn.addEventListener('click',function(){
+      el.hidden=true;
+      try{localStorage.setItem(KEY,'1')}catch(e){}
+    });
+  })();
+
 })();

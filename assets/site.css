@@ -384,3 +384,43 @@ body:has(.dock){padding-bottom:calc(5.6rem + env(safe-area-inset-bottom))}
 .see-new{display:inline-flex;align-items:center;gap:.45rem;font-size:.9rem;color:var(--muted);text-decoration:none}
 .see-new:hover{color:inherit;text-decoration:underline}
 .see-new .new{font-size:.62rem;font-weight:700;letter-spacing:.14em;background:#fff;color:#0b1120;padding:.15rem .45rem;border-radius:999px}
+
+
+/* ---- Social-proof strip ---- */
+.proof-strip{margin:.7rem auto 0;max-width:36rem;text-align:center;font-size:.88rem;font-weight:600;letter-spacing:.03em;color:var(--muted)}
+.proof-strip .proof-line{margin:0}
+.proof-strip .proof-attr{font-weight:550;color:var(--muted)}
+
+/* ---- Volume unlock progress ---- */
+.vol-progress{margin:0 auto 1.2rem;max-width:40rem;padding:.85rem 1rem;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.05);text-align:left}
+.vol-progress-bar{display:block;height:.45rem;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.vol-progress-fill{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(135deg,var(--amber),var(--coral));transition:width .4s ease}
+.vol-progress-text{margin:.55rem 0 0;font-size:.92rem;color:var(--muted);font-weight:600;line-height:1.35}
+.vol-progress-text a{color:var(--ink);text-decoration:none;white-space:nowrap}
+.vol-progress-text a:hover{color:var(--teal);text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.vol-progress-fill{transition:none}}
+
+/* ---- Inline PDF notify form (under see-all, and on All Free PDFs) ---- */
+.pdf-notify-standalone{display:flex;flex-direction:column;align-items:center;margin:0 auto 1.2rem}
+.pdf-notify{display:flex;flex-direction:column;align-items:center;gap:.4rem;width:min(22rem,100%);margin:.1rem 0 0}
+.pdf-notify-prompt{margin:0;font-size:.92rem;font-weight:650;color:var(--ink)}
+.pdf-notify-row{display:flex;gap:.4rem;width:100%;align-items:stretch}
+.pdf-notify input[type=email]{flex:1;min-width:0;padding:.7rem .95rem;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit}
+.pdf-notify input[type=email]:focus{outline:2px solid var(--teal);border-color:transparent}
+.pdf-notify button{padding:.7rem 1rem;font-size:.95rem;margin:0;white-space:nowrap}
+.pdf-notify-privacy{margin:0;font-size:.75rem;color:var(--muted)}
+.pdf-notify-done{margin:.2rem 0 0;font-size:.88rem;color:var(--muted);font-weight:600;text-align:center}
+@media (max-width:520px){.pdf-notify-row{flex-direction:column}.pdf-notify button{width:100%}}
+
+
+/* ---- First-visit sample card (free/index.html) ---- */
+.sample-card{--h:var(--coral);position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:.85rem 1rem;margin:1rem auto 1.15rem;max-width:40rem;padding:1rem 2.4rem 1rem 1rem;border-radius:var(--r);background:linear-gradient(140deg,color-mix(in srgb,var(--h) 22%,#141c31),#111829 72%);border:1.5px solid color-mix(in srgb,var(--h) 45%,transparent);box-shadow:0 14px 34px rgba(0,0,0,.35);text-align:left}
+.sample-card .thumb{flex:0 0 auto;width:74px;height:96px;border-radius:10px;overflow:hidden;background:#fff;transform:rotate(-5deg);box-shadow:0 8px 18px rgba(0,0,0,.4)}
+.sample-card .thumb img{width:100%;height:100%;object-fit:cover;object-position:top}
+.sample-card .txt{flex:1 1 12rem;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:.28rem}
+.sample-pill{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.14em;padding:.14rem .48rem;border-radius:999px;background:rgba(255,255,255,.12);color:var(--ink);border:1px solid rgba(255,255,255,.2)}
+.sample-kicker{display:block;font-size:.84rem;color:var(--muted);font-weight:600}
+.sample-card .t{display:block;font-size:1.15rem;font-weight:650;line-height:1.2}
+.sample-card .btn{margin:.25rem 0 0;padding:.65rem 1rem;font-size:.95rem}
+.sample-dismiss{position:absolute;top:.4rem;right:.4rem;width:1.85rem;height:1.85rem;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:1.25rem;line-height:1;cursor:pointer}
+.sample-dismiss:hover,.sample-dismiss:focus-visible{color:var(--ink);background:rgba(255,255,255,.1);outline:none}

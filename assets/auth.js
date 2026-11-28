@@ -75,6 +75,16 @@
     if (!modal) return;
     pendingSlug = (opts && opts.slug) || pendingSlug;
     if (opts && opts.email) pendingConfirmEmail = opts.email;
+    if (opts && opts.email) {
+      var emailVal = String(opts.email).trim();
+      var su = $("#signup-form"), li = $("#login-form");
+      if (su && su.elements.email) su.elements.email.value = emailVal;
+      if (li && li.elements.email) li.elements.email.value = emailVal;
+    }
+    if (opts && opts.newsletter) {
+      var suNews = $("#signup-form");
+      if (suNews && suNews.elements.newsletter) suNews.elements.newsletter.checked = true;
+    }
     if (opts && opts.tab === "confirm") {
       showConfirm(pendingConfirmEmail);
       return;
@@ -82,8 +92,15 @@
     setTab((opts && opts.tab) || "signup");
     modal.hidden = false;
     document.body.style.overflow = "hidden";
-    var first = modal.querySelector("form:not([hidden]) input");
-    if (first) first.focus();
+    var form = modal.querySelector("form:not([hidden])");
+    if (form) {
+      var inputs = form.querySelectorAll("input:not([type=hidden]):not([type=checkbox])");
+      var target = null;
+      for (var i = 0; i < inputs.length; i++) {
+        if (!String(inputs[i].value || "").trim()) { target = inputs[i]; break; }
+      }
+      (target || inputs[0] || form.querySelector("input")).focus();
+    }
   }
   function closeModal() {
     if (!modal) return;
@@ -133,6 +150,18 @@
     $all("[data-member-badge]").forEach(function (el) { el.hidden = !ready || !paid; });
     $all("[data-manage-subscription]").forEach(function (el) { el.hidden = !ready || !paid; });
     $all("[data-account-upgrade]").forEach(function (el) { el.hidden = !ready || paid; });
+    renderNotifyForms(user);
+  }
+  function newsletterOptIn(user) {
+    var meta = (user && user.user_metadata) || {};
+    return meta.newsletter_opt_in === true || meta.newsletter_opt_in === "true";
+  }
+  function renderNotifyForms(user) {
+    var ready = !!readyUser(user);
+    var opted = ready && newsletterOptIn(user);
+    $all("[data-pdf-notify]").forEach(function (el) { el.hidden = ready; });
+    $all("[data-pdf-notify-done]").forEach(function (el) { el.hidden = !opted; });
+    $all("[data-pdf-notify-wrap]").forEach(function (el) { el.hidden = ready && !opted; });
   }
   function renderStatus() {
     var signed = !!readyUser(sessionUser);
@@ -158,6 +187,24 @@
     if (res.error) { console.warn(res.error.message); return; }
     status = res.data || null;
     renderStatus();
+  }
+  async function refreshUnlocks() {
+    if (!readyUser(sessionUser)) {
+      if (window.BTCProgress) window.BTCProgress.render();
+      return;
+    }
+    try {
+      var res = await client.from("pdf_downloads").select("pdf_slug");
+      if (res.error) {
+        console.warn(res.error.message);
+        if (window.BTCProgress) window.BTCProgress.render();
+        return;
+      }
+      var slugs = (res.data || []).map(function (row) { return row.pdf_slug; }).filter(Boolean);
+      if (window.BTCProgress) window.BTCProgress.record(slugs);
+    } catch (err) {
+      if (window.BTCProgress) window.BTCProgress.render();
+    }
   }
   async function ensureSignupRow(user) {
     if (!readyUser(user) || ensuringRow) return;
@@ -314,6 +361,10 @@
         resets_at: data.resets_at
       };
       renderStatus();
+      try {
+        if (window.BTCProgress) window.BTCProgress.record(slug);
+        else document.dispatchEvent(new CustomEvent("btc:pdf-downloaded", { detail: { slug: slug } }));
+      } catch (err) { /* ignore */ }
       if (data.url) window.open(data.url, "_blank", "noopener");
       return;
     }
@@ -338,6 +389,7 @@
     closeModal();
     await ensureSignupRow(sessionUser);
     await refreshStatus();
+    await refreshUnlocks();
     if (pendingSlug) {
       var slug = pendingSlug;
       pendingSlug = null;
@@ -445,6 +497,24 @@
     if (e.key === "Escape" && modal && !modal.hidden) closeModal();
   });
 
+  document.addEventListener("submit", function (e) {
+    var form = e.target && e.target.closest && e.target.closest("[data-pdf-notify]");
+    if (!form) return;
+    e.preventDefault();
+    var input = form.querySelector('input[type="email"]');
+    if (!input) return;
+    if (!input.checkValidity()) {
+      input.reportValidity();
+      return;
+    }
+    var email = String(input.value || "").trim();
+    if (!email) {
+      input.reportValidity();
+      return;
+    }
+    openModal({ tab: "signup", email: email, newsletter: true });
+  });
+
   var signup = $("#signup-form");
   if (signup) signup.addEventListener("submit", async function (e) {
     e.preventDefault();
@@ -539,6 +609,7 @@
       updateAuthUi(user);
       await ensureSignupRow(user);
       await refreshStatus();
+      await refreshUnlocks();
       await handleUpgradedReturn();
     } else {
       sessionUser = null;
@@ -566,6 +637,7 @@
           if (event === "SIGNED_IN" || event === "USER_UPDATED") {
             await ensureSignupRow(user);
             await refreshStatus();
+            await refreshUnlocks();
             if (pendingSlug && event === "SIGNED_IN") {
               var slug = pendingSlug;
               pendingSlug = null;
@@ -575,6 +647,7 @@
             if (event === "SIGNED_IN") consumePendingUpgrade();
           } else {
             await refreshStatus();
+            await refreshUnlocks();
           }
         } catch (err) {
           console.warn(err && err.message);
