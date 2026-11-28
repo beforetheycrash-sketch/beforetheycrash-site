@@ -16,6 +16,7 @@
   var sessionUser = null;
   var status = null;
   var ensuringRow = false;
+  var pendingUpgrade = false;
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -98,7 +99,7 @@
       box.setAttribute("role", "status");
       document.body.appendChild(box);
     }
-    box.innerHTML = "<p></p><button type='button' class='btn go-unlim' data-go-unlimited>Go unlimited, $4.99/mo</button><button type='button' class='text-logout' data-limit-close>Close</button>";
+    box.innerHTML = "<p></p><button type='button' class='btn go-unlim' data-go-unlimited>Go Unlimited $4.99/mo</button><button type='button' class='text-logout' data-limit-close>Close</button>";
     box.querySelector("p").textContent = message;
     box.hidden = false;
   }
@@ -128,13 +129,15 @@
       var n = box.querySelector("[data-first-name]");
       if (n) n.textContent = name || "friend";
     }
-    var paid = status && status.membership === "paid";
+    var paid = !!(status && status.membership === "unlimited");
     $all("[data-member-badge]").forEach(function (el) { el.hidden = !ready || !paid; });
+    $all("[data-manage-subscription]").forEach(function (el) { el.hidden = !ready || !paid; });
+    $all("[data-account-upgrade]").forEach(function (el) { el.hidden = !ready || paid; });
   }
   function renderStatus() {
     var signed = !!readyUser(sessionUser);
     $all("#dl-status, .dl-status").forEach(function (el) {
-      var paid = !!(signed && status && status.ok && status.membership === "paid");
+      var paid = !!(signed && status && status.ok && status.membership === "unlimited");
       el.hidden = false;
       var guest = el.querySelector("[data-dl-guest]");
       var freeBox = el.querySelector(".dl-free");
@@ -183,6 +186,107 @@
     } finally {
       ensuringRow = false;
     }
+  }
+  function showNotice(message) {
+    var box = $("#limit-toast");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "limit-toast";
+      box.className = "limit-toast";
+      box.setAttribute("role", "status");
+      document.body.appendChild(box);
+    }
+    box.innerHTML = "<p></p><button type='button' class='text-logout' data-limit-close>Close</button>";
+    box.querySelector("p").textContent = message;
+    box.hidden = false;
+  }
+  function unlimitedOn() { return cfg.unlimitedCheckout === true; }
+  async function fnErrorMessage(error, fallback) {
+    try {
+      if (error && error.context && typeof error.context.json === "function") {
+        var body = await error.context.json();
+        if (body && body.message) return body.message;
+      }
+    } catch (e) { /* ignore */ }
+    return fallback;
+  }
+  function setBusy(btn, busy, label) {
+    if (!btn) return;
+    if (busy) {
+      btn.setAttribute("data-label", btn.textContent);
+      btn.disabled = true;
+      if (label) btn.textContent = label;
+    } else {
+      btn.disabled = false;
+      var l = btn.getAttribute("data-label");
+      if (l) { btn.textContent = l; btn.removeAttribute("data-label"); }
+    }
+  }
+  async function startCheckout(btn) {
+    if (!unlimitedOn()) {
+      var note = document.querySelector("[data-coming-soon-note]");
+      if (note) {
+        note.hidden = false;
+        note.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      } else {
+        showNotice("Unlimited checkout is coming soon. No charge today.");
+      }
+      return;
+    }
+    if (!sessionUser) {
+      pendingUpgrade = true;
+      openModal({ tab: "signup" });
+      return;
+    }
+    if (!isConfirmed(sessionUser)) { showConfirm(sessionUser.email); return; }
+    if (status && status.membership === "unlimited") { openPortal(btn); return; }
+    setBusy(btn, true, "Opening checkout…");
+    try {
+      var res = await client.functions.invoke("create-checkout-session");
+      if (res.error) throw res.error;
+      if (res.data && res.data.url) { window.location.assign(res.data.url); return; }
+      throw new Error("no url");
+    } catch (err) {
+      setBusy(btn, false);
+      showNotice(await fnErrorMessage(err, "We couldn’t start checkout. Please try again."));
+    }
+  }
+  async function openPortal(btn) {
+    if (!unlimitedOn() || !readyUser(sessionUser)) return;
+    setBusy(btn, true, "Opening…");
+    try {
+      var res = await client.functions.invoke("create-portal-session");
+      if (res.error) throw res.error;
+      if (res.data && res.data.url) { window.location.assign(res.data.url); return; }
+      throw new Error("no url");
+    } catch (err) {
+      setBusy(btn, false);
+      showNotice(await fnErrorMessage(err, "We couldn’t open subscription settings. Please try again."));
+    }
+  }
+  function consumePendingUpgrade() {
+    if (!pendingUpgrade) return;
+    pendingUpgrade = false;
+    closeModal();
+    startCheckout(null);
+  }
+  async function handleUpgradedReturn() {
+    // Back from Stripe Checkout (?upgraded=1). The webhook flips membership a moment later.
+    var params = new URLSearchParams(location.search);
+    if (params.get("upgraded") !== "1") return;
+    params.delete("upgraded");
+    var q = params.toString();
+    try { history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash); } catch (e) { /* ignore */ }
+    showNotice("Thanks! Finishing your Unlimited upgrade…");
+    for (var i = 0; i < 12; i++) {
+      await refreshStatus();
+      if (status && status.membership === "unlimited") {
+        showNotice("You’re Unlimited! Download as many PDFs as you like.");
+        return;
+      }
+      await new Promise(function (r) { setTimeout(r, 2500); });
+    }
+    showNotice("Payment received. Your Unlimited access can take a minute to turn on. Refresh this page shortly.");
   }
   async function downloadSlug(slug) {
     if (!slug) return;
@@ -239,6 +343,7 @@
       pendingSlug = null;
       await downloadSlug(slug);
     }
+    consumePendingUpgrade();
   }
   async function signOut() {
     await client.auth.signOut();
@@ -306,16 +411,10 @@
       return;
     }
     if (e.target.closest("[data-logout]")) { signOut(); return; }
-    if (e.target.closest("[data-go-unlimited]")) {
-      var note = document.querySelector("[data-coming-soon-note]");
-      if (note) {
-        note.hidden = false;
-        note.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      } else {
-        showLimit("Unlimited checkout is coming soon. We’ll turn it on after Stripe is connected for Before They Crash. No charge today.");
-      }
-      return;
-    }
+    var goBtn = e.target.closest("[data-go-unlimited]");
+    if (goBtn) { startCheckout(goBtn); return; }
+    var manageBtn = e.target.closest("[data-manage-subscription]");
+    if (manageBtn) { openPortal(manageBtn); return; }
     var openSignup = e.target.closest("[data-auth-open-signup], #signup-cta");
     if (openSignup) {
       if (readyUser(sessionUser)) return;
@@ -440,13 +539,17 @@
       updateAuthUi(user);
       await ensureSignupRow(user);
       await refreshStatus();
+      await handleUpgradedReturn();
     } else {
       sessionUser = null;
       updateAuthUi(null);
       renderStatus();
     }
   });
-  client.auth.onAuthStateChange(async function (event, sess) {
+  // IMPORTANT: supabase-js holds an internal lock while it runs this callback (notably for the
+  // INITIAL_SESSION event on every page load). Calling client.rpc()/client.from() inside it and
+  // awaiting would deadlock, so only update the UI synchronously here and defer all client calls.
+  client.auth.onAuthStateChange(function (event, sess) {
     var user = sess && sess.user;
     if (event === "SIGNED_OUT") {
       sessionUser = null;
@@ -458,18 +561,25 @@
     if (user && isConfirmed(user)) {
       sessionUser = user;
       updateAuthUi(user);
-      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
-        await ensureSignupRow(user);
-        await refreshStatus();
-        if (pendingSlug && event === "SIGNED_IN") {
-          var slug = pendingSlug;
-          pendingSlug = null;
-          closeModal();
-          await downloadSlug(slug);
+      setTimeout(async function () {
+        try {
+          if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+            await ensureSignupRow(user);
+            await refreshStatus();
+            if (pendingSlug && event === "SIGNED_IN") {
+              var slug = pendingSlug;
+              pendingSlug = null;
+              closeModal();
+              await downloadSlug(slug);
+            }
+            if (event === "SIGNED_IN") consumePendingUpgrade();
+          } else {
+            await refreshStatus();
+          }
+        } catch (err) {
+          console.warn(err && err.message);
         }
-      } else {
-        await refreshStatus();
-      }
+      }, 0);
     } else if (user && (event === "SIGNED_IN" || event === "USER_UPDATED")) {
       sessionUser = null;
       updateAuthUi(null);
@@ -477,4 +587,5 @@
       showConfirm(user.email);
     }
   });
+
 })();
