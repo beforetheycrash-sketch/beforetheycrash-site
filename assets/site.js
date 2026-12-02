@@ -1,3 +1,5 @@
+/* GoatCounter privacy-friendly visit counter (no cookies) */
+(function(){try{if(/^(localhost|127\.)/.test(location.hostname))return;var g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.setAttribute('data-goatcounter','https://beforetheycrash.goatcounter.com/count');document.head.appendChild(g)}catch(e){}})();
 (function(){
   var d=document,root=d.documentElement;root.classList.remove('no-js');
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
