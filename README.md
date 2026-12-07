@@ -9,15 +9,16 @@ That writes into `/workspace/btc-website-v2/` only. Do not run `build.py` (that 
 ## Adding a new free PDF
 
 1. After Rory RN-approves the card, add a new dict to the `FREE` list in `/workspace/btc-website-tools/data.py`.
-2. Leave `featured` off (do not set `featured=True`) so the card appears only on `free/index.html` (All Free PDFs), not on the home page.
+2. Leave `featured` off unless Rory wants the card on the home page. Set `new=True` on this week’s featured card only (and remove it from the previous one).
 3. Put the card preview WebP at `assets/cards/<file>.webp` (same `file` stem as the PDF, without `.pdf`).
 4. Rebuild with `build_v2.py`.
+5. Insert a matching row in the Supabase `pdfs` table (`slug`, `title`, `drive_url`, `in_weekly_pool=true`) so the download gate can return the Drive URL.
 
-The home page shows only items with `featured=True`. Keep that to the four Linktree cards (ACS/MI, Shock & ECG, Heart Failure + Diuretics, DKA vs HHS) so the first screen stays uncrowded. Set `featured=True` only if Rory wants a card on the home page.
+The home page shows only items with `featured=True`. Free PDFs and resources live only on beforetheycrash.com. Set `featured=True` when Rory wants a card on the home page (including the weekly featured card).
 
 ## Pages
 
-- `index.html` — skippable nurse intro, a prominent **Sign up free** button (swaps to “Signed in as &lt;first name&gt;” plus Log out), Follow along (Instagram + TikTok), four featured free cards, a big **See all free PDFs** button, books, another **See all free PDFs** button above the footer.
+- `index.html` — skippable nurse intro, a prominent **Sign up free** button (swaps to “Signed in as &lt;first name&gt;” plus Log out), Follow along (Instagram + TikTok), featured free cards (including this week’s newest), a big **See all free PDFs** button, books, another **See all free PDFs** button above the footer.
 - `free/index.html` — All Free PDFs: every card in `data.py` with a **Download** button (gated) and a **Details** link, plus the weekly counter / Unlimited badge, a Coming soon **Go unlimited, $4.99/mo** button, and Follow buttons.
 - `free/<slug>.html` — one page per card, with a gated download.
 - `terms.html` — Terms and Conditions (version 2026-11-28.2), including the Before They Crash Unlimited subscription section. Also linked from the footer and the signup form.
