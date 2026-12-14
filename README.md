@@ -28,7 +28,7 @@ The home page shows only items with `featured=True`. Free PDFs and resources liv
 
 Visitors must create a free account (first name, last name, email, password they choose) and agree to the Terms before a PDF will download. There is no payment to sign up. A returning visitor stays signed in on that browser (`persistSession` + `autoRefreshToken` in localStorage). The form also has a newsletter box, checked by default; unchecking it does not block the download.
 
-Free accounts may download **2 PDFs per week**. The count resets Monday 00:00 America/Los_Angeles. The limit is enforced in a Supabase function (`request_pdf_download`), not only in the browser. Paid membership (`membership = 'paid'`) bypasses the limit; checkout for **Before They Crash Unlimited ($4.99/month)** is not live yet (Stripe needs to be reconnected), so the site button stays **Coming soon**.
+Free accounts may download **5 PDFs per week**. The count resets Monday 00:00 America/Los_Angeles. The limit is enforced in a Supabase function (`request_pdf_download`), not only in the browser. Paid membership (`membership = 'paid'`) bypasses the limit; checkout for **Before They Crash Unlimited ($4.99/month)** is not live yet (Stripe needs to be reconnected), so the site button stays **Coming soon**.
 
 ## Supabase project
 
